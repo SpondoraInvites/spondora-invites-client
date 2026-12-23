@@ -31,3 +31,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Publisher store (WT-21a): invite documents, never committed
+data/
