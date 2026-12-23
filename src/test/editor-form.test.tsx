@@ -408,10 +408,10 @@ describe("the editor shell", () => {
     vi.unstubAllGlobals();
   });
 
-  it("leaves Publish disabled until it is wired", () => {
+  it("offers Publish once the sample is complete", () => {
     renderEditor(base);
 
-    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
   });
 
   it("says so when a design has no fields", () => {
