@@ -10,6 +10,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { FormSections } from "@/components/editor/FormSections";
+import { PublishDialog } from "@/components/editor/PublishDialog";
 import { DeviceToggle, PreviewPane, type Device } from "@/components/editor/PreviewPane";
 import {
   AlertDialog,
@@ -53,6 +54,7 @@ import {
   setAtPath,
   type TemplateSnapshot,
 } from "@/lib/fields";
+import { slugify } from "@/lib/publish";
 import { templateOrigin } from "@/lib/template-origins";
 
 export const Route = createFileRoute("/create/$templateSlug")({
@@ -112,13 +114,13 @@ function toggleField(snapshot: TemplateSnapshot) {
   return snapshot.fields.find((field) => field.type === "toggle");
 }
 
-/** The full `#cfg=` hash for one set of form values. */
-function hashFor(
+/** The config and translations one set of form values publishes. */
+function invitePayload(
   snapshot: TemplateSnapshot,
   fields: Field[],
   form: Pick<FormState, "values" | "translations" | "touched">,
   bilingual: boolean,
-) {
+): { config: Record<string, unknown>; translations?: Record<string, unknown> } {
   const { values } = form;
   const ctx = dateContext(snapshot);
   const dateField = fields.find((field) => field.type === "datetime");
@@ -154,11 +156,7 @@ function hashFor(
   if (date) applyTargets(config, translations, dateTargets(date, { events: !hasGroup }));
   if (deadline) applyTargets(config, translations, rsvpDeadlineTargets(deadline));
 
-  // Preview-only: no music loop or WhatsApp popups while typing.
-  for (const key of ["music", "rsvp"]) {
-    config[key] = { ...(config[key] as object), enabled: false };
-  }
-  // The toggle drives the preview's language switch instead: off hides it and pins English.
+  // The toggle drives the preview's language switch too: off hides it and pins English.
   if (config["localization"]) {
     config["localization"] = { ...(config["localization"] as object), enabled: bilingual };
   }
@@ -167,7 +165,21 @@ function hashFor(
 
   // Send the template's own copy for every locale untouched. The hook replaces each
   // locale wholesale, so sending nothing would keep it too.
-  const payload = Object.keys(translations).length ? { config, translations } : { config };
+  return Object.keys(translations).length ? { config, translations } : { config };
+}
+
+/** The full `#cfg=` hash for one set of form values. */
+function hashFor(
+  snapshot: TemplateSnapshot,
+  fields: Field[],
+  form: Pick<FormState, "values" | "translations" | "touched">,
+  bilingual: boolean,
+) {
+  const payload = invitePayload(snapshot, fields, form, bilingual);
+  // Preview-only: no music loop or WhatsApp popups while typing.
+  for (const key of ["music", "rsvp"]) {
+    payload.config[key] = { ...(payload.config[key] as object), enabled: false };
+  }
   return `#cfg=${encodeURIComponent(JSON.stringify(payload))}`;
 }
 
@@ -194,7 +206,7 @@ export function Editor({ snapshot }: { snapshot: TemplateSnapshot }) {
       touched: seedTouched(snapshot, editorFields, values, translations),
     };
   }, [snapshot, editorFields, toggle]);
-  const { form, setForm, status, clear, ready } = useDraft(snapshot, seed);
+  const { form, setForm, status, clear, ready, savedSlug, setSlug } = useDraft(snapshot, seed);
   // Bangla is collected unless the template's own config says otherwise. A template with
   // no toggle at all publishes English only.
   const bilingual = toggle ? form.values[toggle.id] === true : false;
@@ -213,6 +225,12 @@ export function Editor({ snapshot }: { snapshot: TemplateSnapshot }) {
     [editorFields, form, bilingual],
   );
   const [hash, setHash] = useState(() => hashFor(snapshot, editorFields, seed, bilingual));
+  const coupleNames = ["couple.name1", "couple.name2"].map((path) => {
+    const field = editorFields.find((item) => item.path.join(".") === path);
+    const value = field ? form.values[field.id] : undefined;
+    return typeof value === "string" ? value : "";
+  });
+  const prefillSlug = slugify(coupleNames.filter(Boolean).join(" "));
 
   // Debounced so the iframe remounts once after a burst of typing, not on every key.
   useEffect(() => {
@@ -260,9 +278,14 @@ export function Editor({ snapshot }: { snapshot: TemplateSnapshot }) {
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <DeviceToggle device={device} onChange={setDevice} />
-          <Button disabled title="Coming soon" size="sm">
-            Publish
-          </Button>
+          <PublishDialog
+            template={snapshot.manifest.slug}
+            prefillSlug={prefillSlug}
+            savedSlug={savedSlug}
+            missing={missing}
+            getPayload={() => invitePayload(snapshot, editorFields, form, bilingual)}
+            onSlugSaved={setSlug}
+          />
         </div>
       </div>
 
