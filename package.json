@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
+    "publish:serve": "node publisher/server.mjs",
     "lint": "eslint .",
     "lint:templates": "node scripts/lint-templates.mjs",
     "sync:templates": "node scripts/sync-templates.mjs",
