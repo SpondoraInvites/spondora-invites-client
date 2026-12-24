@@ -1,0 +1,282 @@
+export const FIELD_TYPES = [
+  "text",
+  "textarea",
+  "datetime",
+  "date",
+  "toggle",
+  "group",
+  "select",
+  "tel",
+  "email",
+  "url",
+  "image",
+] as const;
+export type FieldType = (typeof FIELD_TYPES)[number];
+
+export interface Field {
+  id: string;
+  path: string[];
+  type: FieldType;
+  section?: string;
+  label?: string;
+  labelBn?: string;
+  hint?: string;
+  options?: string[];
+
+  bilingual?: boolean;
+  required?: boolean;
+  derived?: "initials" | "hashtag";
+  inherits?: true;
+
+  itemLabel?: string;
+  itemTitle?: string;
+  min?: number;
+  max?: number;
+  itemFields?: Field[];
+}
+
+export const CANONICAL_FIELDS: Field[] = [
+  {
+    id: "partner1Name",
+    path: ["couple", "name1"],
+    section: "Couple",
+    label: "Partner 1 name",
+    labelBn: "১ম সাথীর নাম",
+    type: "text",
+    bilingual: true,
+    required: true,
+  },
+  {
+    id: "partner2Name",
+    path: ["couple", "name2"],
+    section: "Couple",
+    label: "Partner 2 name",
+    labelBn: "২য় সাথীর নাম",
+    type: "text",
+    bilingual: true,
+    required: true,
+  },
+  {
+    id: "familyLine1",
+    path: ["welcome", "parents1"],
+    section: "Family",
+    label: "Bride's family line",
+    labelBn: "কনের পারিবারিক পরিচয়",
+    type: "text",
+    bilingual: true,
+    required: true,
+  },
+  {
+    id: "familyLine2",
+    path: ["welcome", "parents2"],
+    section: "Family",
+    label: "Groom's family line",
+    labelBn: "বরের পারিবারিক পরিচয়",
+    type: "text",
+    bilingual: true,
+    required: true,
+  },
+  {
+    id: "venueName",
+    path: ["venue", "name"],
+    section: "Where",
+    label: "Venue name",
+    labelBn: "স্থানের নাম",
+    type: "text",
+    bilingual: true,
+    required: true,
+  },
+  {
+    id: "venueAddress",
+    path: ["venue", "address"],
+    section: "Where",
+    label: "Address",
+    labelBn: "ঠিকানা",
+    type: "textarea",
+    bilingual: true,
+    required: true,
+  },
+  {
+    id: "eventDateTime",
+    path: ["weddingDateTime"],
+    section: "When",
+    label: "Wedding date & time",
+    type: "datetime",
+    bilingual: false,
+    required: true,
+  },
+  {
+    id: "venueMapQuery",
+    path: ["venue", "mapQuery"],
+    section: "Where",
+    label: "Google Maps search",
+    type: "text",
+    hint: "Paste the venue name exactly as Google Maps knows it, coordinates, or a Plus Code.",
+    bilingual: false,
+    required: true,
+  },
+  {
+    id: "rsvpWhatsapp",
+    path: ["rsvp", "whatsapp"],
+    section: "RSVP",
+    label: "WhatsApp number",
+    type: "tel",
+    hint: "Include the country code, e.g. 8801353218337.",
+    bilingual: false,
+    required: true,
+  },
+  {
+    id: "rsvpEmail",
+    path: ["rsvp", "email"],
+    section: "RSVP",
+    label: "Fallback email",
+    type: "email",
+    bilingual: false,
+    required: false,
+  },
+  {
+    id: "rsvpDeadline",
+    path: ["rsvp", "deadline"],
+    section: "RSVP",
+    label: "Reply by",
+    type: "date",
+    hint: "The whole day counts; replies close at midnight.",
+    bilingual: false,
+    required: true,
+  },
+  {
+    id: "monogramInitials",
+    path: ["couple", "initials"],
+    section: "Couple",
+    label: "Monogram letters",
+    type: "text",
+    bilingual: false,
+    derived: "initials",
+    required: false,
+    hint: "Used on the wax seal — 2–3 letters work best, e.g. S&Z",
+  },
+  {
+    id: "hashtag",
+    path: ["couple", "hashtag"],
+    section: "Couple",
+    label: "Hashtag",
+    type: "text",
+    bilingual: false,
+    derived: "hashtag",
+    required: false,
+    hint: "We add the # for you — type the words only, e.g. SumaiyaAndZayan",
+  },
+  {
+    id: "localizationEnabled",
+    path: ["localization", "enabled"],
+    section: "Language",
+    label: "Publish the Bangla version",
+    type: "toggle",
+    bilingual: false,
+    required: false,
+  },
+  {
+    id: "events",
+    path: ["events"],
+    section: "Events",
+    label: "Events",
+    type: "group",
+    bilingual: true,
+    itemLabel: "Event",
+    itemTitle: "name",
+    min: 1,
+    max: 4,
+    itemFields: [
+      {
+        id: "tag",
+        path: ["tag"],
+        label: "Tag",
+        labelBn: "ট্যাগ",
+        type: "text",
+        bilingual: true,
+        required: true,
+      },
+      {
+        id: "name",
+        path: ["name"],
+        label: "Event name",
+        labelBn: "অনুষ্ঠানের নাম",
+        type: "text",
+        bilingual: true,
+        required: true,
+      },
+      {
+        id: "dateTime",
+        path: ["calStart"],
+        label: "Date & time",
+        type: "datetime",
+        inherits: true,
+      },
+      {
+        id: "venueName",
+        path: ["venue"],
+        label: "Venue",
+        labelBn: "স্থানের নাম",
+        type: "text",
+        bilingual: true,
+        inherits: true,
+      },
+      {
+        id: "venueAddress",
+        path: ["address"],
+        label: "Address",
+        labelBn: "ঠিকানা",
+        type: "textarea",
+        bilingual: true,
+        inherits: true,
+      },
+      {
+        id: "mapQuery",
+        path: ["mapQuery"],
+        label: "Google Maps search",
+        type: "text",
+        inherits: true,
+      },
+    ],
+  },
+  {
+    id: "story",
+    path: ["story", "chapters"],
+    section: "Our story",
+    type: "group",
+    bilingual: true,
+    itemLabel: "Chapter",
+    itemTitle: "title",
+    min: 1,
+    max: 6,
+    itemFields: [
+      {
+        id: "year",
+        path: ["label"],
+        label: "Year",
+        labelBn: "সাল",
+        type: "text",
+        bilingual: true,
+        hint: "A bare year, or a date like March 2021. Optional.",
+      },
+      {
+        id: "title",
+        path: ["title"],
+        label: "Title",
+        labelBn: "শিরোনাম",
+        type: "text",
+        bilingual: true,
+        required: true,
+      },
+      {
+        id: "description",
+        path: ["text"],
+        label: "Description",
+        labelBn: "বিবরণ",
+        type: "textarea",
+        bilingual: true,
+        required: true,
+      },
+    ],
+  },
+];

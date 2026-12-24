@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.build
 .output
 .vinxi
 .tanstack/**
@@ -30,3 +31,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Publisher store (WT-21a): invite documents, never committed
+data/

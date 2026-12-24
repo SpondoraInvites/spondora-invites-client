@@ -1,5 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 
+if (!window.localStorage) {
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    get: () => window.sessionStorage,
+  });
+}
+
 Object.defineProperty(window, "scrollTo", {
   writable: true,
   value: () => {},
