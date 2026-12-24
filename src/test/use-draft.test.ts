@@ -12,7 +12,6 @@ const key = draftKey(template);
 const fields = scalarFields(snapshot);
 const toggle = snapshot.fields.find((field) => field.type === "toggle")!;
 
-/** A fresh seed per render: the hook may keep and replace the object it is given. */
 function seed(): FormState {
   return {
     values: seedValues(snapshot, [...fields, toggle]),
@@ -22,12 +21,10 @@ function seed(): FormState {
 }
 
 function renderDraft() {
-  // One seed for the hook's lifetime: a new object per render would keep re-reading.
   const initial = seed();
   return renderHook(() => useDraft(snapshot, initial));
 }
 
-/** A stored draft with only the keys a test cares about. */
 function put(payload: Record<string, unknown>) {
   localStorage.setItem(
     key,
@@ -44,7 +41,6 @@ function put(payload: Record<string, unknown>) {
   );
 }
 
-/** Run the debounced write. */
 function flush() {
   act(() => {
     vi.advanceTimersByTime(500);

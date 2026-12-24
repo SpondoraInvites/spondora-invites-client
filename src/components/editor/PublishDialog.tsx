@@ -28,12 +28,9 @@ interface Missing {
 
 interface PublishDialogProps {
   template: string;
-  /** The slug derived from the couple's names, used when no slug is saved yet. */
   prefillSlug: string;
-  /** The slug saved in the draft, so republishing updates the same site. */
   savedSlug: string | null;
   missing: Missing;
-  /** Build the publish body from the editor's current form. */
   getPayload: () => { config: Record<string, unknown>; translations?: Record<string, unknown> };
   onSlugSaved: (slug: string) => void;
 }
@@ -63,7 +60,6 @@ export function PublishDialog({
   const message = problem ?? error;
   const publishBlock = reason ?? problem;
 
-  // Every fresh open starts from the saved slug (or the couple's names) and a clean slate.
   const changeOpen = (next: boolean) => {
     if (next) {
       setSlug(savedSlug ?? prefillSlug);

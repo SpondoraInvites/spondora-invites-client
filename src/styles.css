@@ -4,8 +4,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Spondora brand system: burgundy, warm ivory, champagne gold, charcoal, muted rose. */
-
 @theme inline {
   --font-display: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
   --font-sans: "Montserrat", "Hind Siliguri", system-ui, sans-serif;

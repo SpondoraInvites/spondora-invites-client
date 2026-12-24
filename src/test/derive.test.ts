@@ -12,7 +12,6 @@ import {
 } from "@/lib/derive";
 import { setAtPath } from "@/lib/fields";
 
-// WT-23 §3 is the contract. Every expectation below is quoted from it.
 const dhaka = { timeZone: "Asia/Dhaka", offset: "+06:00" };
 
 describe("deriveDateTime", () => {
@@ -38,8 +37,6 @@ describe("deriveDateTime", () => {
   });
 
   it("lets the offset passed in win, even across a DST boundary", () => {
-    // US DST starts 14 March 2027: -05:00 before, -04:00 after. The function
-    // must not recalculate either from the zone name.
     const winter = deriveDateTime("2027-03-13T18:00", {
       timeZone: "America/New_York",
       offset: "-05:00",
@@ -73,7 +70,6 @@ describe("deriveDateTime", () => {
     expect(deriveDateTime("2027-02-12T18:00", { ...dhaka, previousCalEnd: "17:00" }).calEnd).toBe(
       "21:00",
     );
-    // 22:00 + 3 h would be the next day; the calendar link stays single-day.
     expect(deriveDateTime("2027-02-12T22:00", dhaka).calEnd).toBe("23:59");
   });
 
@@ -93,12 +89,10 @@ describe("deriveDateTime", () => {
   });
 
   it("keeps dateDisplay on the main event, never a range across events", () => {
-    // template1-standard ships these three events; the hero still shows one date.
     const first = "2027-02-11T18:30";
-    const main = "2027-02-12T18:00"; // the event behind weddingDateTime
+    const main = "2027-02-12T18:00";
     const last = "2027-02-13T19:00";
     expect(deriveDateTime(main, dhaka).dateEn).toBe("Friday, 12 February 2027");
-    // Each event carries its own date, so 11 and 13 February are their own strings.
     expect(deriveDateTime(first, dhaka).dateEn).toBe("Thursday, 11 February 2027");
     expect(deriveDateTime(last, dhaka).dateEn).toBe("Saturday, 13 February 2027");
   });
@@ -137,7 +131,6 @@ describe("displayDateToIso", () => {
   });
 
   it("returns empty for anything it cannot read literally", () => {
-    // The Bangla copy, a month-first date and a numeric one are not the shape it knows.
     for (const display of [
       "",
       "২০ নভেম্বর ২০২৬",
@@ -170,7 +163,6 @@ describe("dateTargets", () => {
   });
 
   it("leaves later events alone when the wedding runs three days", () => {
-    // template1-standard's shape: 11, 12 and 13 February, with 12 behind weddingDateTime.
     const config: Record<string, unknown> = {
       dateDisplay: "Thursday, 11 February 2027",
       events: [
@@ -225,7 +217,6 @@ describe("deriveInitials", () => {
   });
 
   it("skips a non-Latin name instead of putting Bengali in the seal", () => {
-    // A Bengali pair returns "" so the caller keeps the template's initials.
     expect(deriveInitials("সুমাইয়া", "জায়ান", "S&Z")).toBe("");
     expect(deriveInitials("Émile Durand", "Ana Silva", "A · I")).toBe("É · A");
   });
@@ -237,7 +228,6 @@ describe("deriveHashtag", () => {
   });
 
   it("drops accents and punctuation, normalises the casing", () => {
-    // Capitalise the first letter and lowercase the rest: Zoë-Anne → Zoeanne.
     expect(deriveHashtag("Zoë-Anne Karim", "Zayan Ahmed")).toBe("#ZoeanneAndZayan");
     expect(deriveHashtag("Md. Rafi", "Z. Ahmed")).toBe("#MdAndZ");
     expect(deriveHashtag("SUMAIYA", "zayan")).toBe("#SumaiyaAndZayan");

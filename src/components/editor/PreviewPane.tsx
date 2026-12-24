@@ -1,8 +1,3 @@
-/**
- * The frame the editor shows an invitation in: container, loading overlay, failure panel and
- * the device toggle that sizes it. The marketing `PreviewFrame` keeps its own copy of the
- * markup because its frame floats differently (phone shell, carousel).
- */
 import { useEffect, useState } from "react";
 import { Monitor, Smartphone } from "lucide-react";
 
@@ -48,24 +43,17 @@ interface Props {
   device: Device;
 }
 
-/** A preview that has not loaded within this long is treated as broken, not slow. */
 const LOAD_TIMEOUT_MS = 15_000;
 
 export function PreviewPane({ src, title, slug, device }: Props) {
-  // The key carries the device, so switching reloads the frame exactly as the marketing
-  // preview does: a template's layout keys off the viewport width at load.
   const key = `${device}-${src}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const loaded = loadedKey === key;
   const failed = failedKey === key;
-  // The iframe must start loading in the browser, never in the server HTML: if it finishes
-  // before hydration, `onLoad` fires with no handler and the loading overlay stays forever.
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
 
-  // React does not listen for `error` on an iframe and browsers do not fire it for a failed
-  // navigation, so a `load` that never arrives is the only signal a dead origin gives us.
   useEffect(() => {
     if (!hydrated || loaded || failed) return;
     const timer = setTimeout(() => setFailedKey(key), LOAD_TIMEOUT_MS);
@@ -74,8 +62,6 @@ export function PreviewPane({ src, title, slug, device }: Props) {
 
   const origin = new URL(src, "http://localhost").origin;
 
-  // A dead server still fires `load` — it is the browser's own error page in there — so on
-  // every load ask the origin itself whether it is up. `no-cors` keeps the check silent.
   useEffect(() => {
     if (!hydrated || !loaded) return;
     let cancelled = false;
@@ -89,8 +75,6 @@ export function PreviewPane({ src, title, slug, device }: Props) {
 
   return (
     <div
-      // 900px floor on purpose: the template's cover scales its type by width but lays it
-      // out by height, so a shorter pane makes the lines overlap.
       className={`relative h-[clamp(900px,82vh,1150px)] w-full overflow-hidden rounded-xl border border-border bg-ink lg:h-full ${
         device === "phone" ? "mx-auto max-w-[420px]" : ""
       }`}

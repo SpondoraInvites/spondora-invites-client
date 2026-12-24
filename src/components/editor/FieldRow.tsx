@@ -7,13 +7,11 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Field } from "@/lib/canonical-fields";
 import { MONOGRAM_MAX } from "@/lib/field-schema";
 
-/** Which inputs the language filter is showing. The filter only hides; state always holds both. */
 export type Language = "en" | "bn" | "both";
 
 interface BnInput {
   value: string;
   error?: string | undefined;
-  /** The primary event's Bangla, shown while this item inherits it (WT-17b). */
   placeholder?: string | undefined;
   onChange: (field: Field, value: string) => void;
   onBlur: (field: Field) => void;
@@ -25,14 +23,10 @@ interface FieldRowProps {
   error?: string | undefined;
   onChange: (field: Field, value: string) => void;
   onBlur: (field: Field) => void;
-  /** Present only for a bilingual field whose Bangla path the snapshot carries (WT-14c). */
   bn?: BnInput | undefined;
   language?: Language;
-  /** An inherited event field: shown but not editable until "different" is checked. */
   disabled?: boolean;
-  /** The primary event's value, shown while this one follows it. */
   placeholder?: string | undefined;
-  /** Namespaces the Bangla input's id: one event card holds the same field ids again. */
   idPrefix?: string | undefined;
 }
 
@@ -58,7 +52,6 @@ const INPUT_TYPES = {
   date: "date",
 } as const;
 
-/** Label, input, hint, warning, error — one question in one language. */
 function InputBlock({
   id,
   label,
@@ -123,9 +116,6 @@ function InputBlock({
   );
 }
 
-/** One question from the data-driven form: the English input and, for a bilingual field,
- *  a Bangla one beside it. `hidden` rather than unmounting, so switching the filter never
- *  loses what was typed or which input had focus. */
 export function FieldRow({
   field,
   value,
@@ -139,12 +129,9 @@ export function FieldRow({
   idPrefix,
 }: FieldRowProps) {
   const generatedId = useId();
-  // A group repeats the same field ids, so the card hands in a namespaced prefix instead.
   const enId = idPrefix ?? generatedId;
   const isMonogram = field.derived === "initials";
 
-  // Soft, not an error: a long monogram still saves, it just gets cramped on the seal.
-  // Spaces do not take seal width, so "A · I" is not a warning.
   const warning =
     !error && isMonogram && value.replace(/\s/g, "").length > 4
       ? "Longer monograms may not fit on the wax seal."

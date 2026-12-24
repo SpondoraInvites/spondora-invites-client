@@ -1,12 +1,3 @@
-/**
- * The editor's client for the local publisher API (WT-21b).
- *
- * Base URL comes from `VITE_PUBLISH_API` and defaults to the publisher's loopback
- * address. A rejected `fetch` is the one reliable signal that the server is not
- * running (browsers only expose a generic TypeError there), so that case gets its
- * own message instead of a generic failure.
- */
-
 const DEFAULT_BASE_URL = "http://localhost:8788";
 
 export const PUBLISHER_NOT_RUNNING =
@@ -16,7 +7,6 @@ export const SLUG_MAX_CHARS = 40;
 
 export const SLUG_HINT = "Lowercase letters, numbers and dashes only — e.g. ashik-weds-israt.";
 
-/** Same rules as the publisher (publisher/validate.mjs), mirrored for instant feedback. */
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{2,39}$/;
 const RESERVED_SLUGS = new Set([
   "www",
@@ -42,7 +32,6 @@ const RESERVED_SLUGS = new Set([
   "refund-policy",
 ]);
 
-/** The fallback keeps a Bangla-only name from producing an empty (invalid) slug. */
 const FALLBACK_SLUG = "wedding";
 
 export interface PublishInput {
@@ -72,12 +61,10 @@ function baseUrl(): string {
   return (configured?.trim() ? configured.trim() : DEFAULT_BASE_URL).replace(/\/+$/, "");
 }
 
-/** What the address box shows while typing: lowercase, spaces become dashes. */
 export function normaliseSlugInput(raw: string): string {
   return raw.replace(/^\s+/, "").toLowerCase().replace(/\s+/g, "-");
 }
 
-/** Why a slug cannot be published, or undefined when it is valid. */
 export function slugProblem(slug: string): string | undefined {
   const value = slug.trim();
   if (value === "") return "Enter a site address.";
@@ -88,7 +75,6 @@ export function slugProblem(slug: string): string | undefined {
   return undefined;
 }
 
-/** Lowercase, ASCII, dashed, 3–40 characters; a non-Latin name gets the fallback. */
 export function slugify(input: string): string {
   const slug = input
     .normalize("NFKD")

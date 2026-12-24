@@ -11,28 +11,18 @@ import { FieldRow, type Language } from "./FieldRow";
 
 interface FormSectionsProps {
   fields: Field[];
-  /** Text per field id. The toggle and the group items live here too: the toggle is a
-   *  boolean, an event is an `GroupItem[]`, and those render as their own widgets. */
   values: Record<string, FormValue>;
-  /** Bangla values, keyed by field id. A field is bilingual exactly when it has a key here. */
   translations: Record<string, string>;
-  /** The messages to show, already gated on whether the input was left (WT-17d). */
   errors: Record<string, string | undefined>;
-  /** The localization toggle is on: Bangla is collected (WT-14c §4). */
   bilingual: boolean;
   onBilingualChange: (on: boolean) => void;
-  /** The snapshot's `toggle` field. A template without one gets no toggle. */
   toggleField?: Field | undefined;
-  /** `events.<index>.<itemId>` keys: which event fields stopped following the primary. */
   touched: ReadonlySet<string>;
   onEdit: (field: Field, value: string, bn?: boolean) => void;
   onBlur: (field: Field, bn?: boolean) => void;
-  /** The group cards own no state: they hand the next form to the editor (WT-17b). */
   onGroupChange: (update: (state: FormState) => FormState) => void;
 }
 
-/** The localization toggle, the language filter, and the fields grouped by `section`,
- *  sections in the order their first field appears. */
 export function FormSections({
   fields,
   values,

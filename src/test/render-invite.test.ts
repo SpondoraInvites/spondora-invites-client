@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { TEMPLATE_SNAPSHOTS } from "@/data/templates/index";
 import { buildHead, renderInvite, type RenderHead } from "@/lib/render-invite";
 
-// Vitest runs from the repo root, so `..` is the folder holding the template repos.
 const TEMPLATE_HTML = resolve(process.cwd(), "..", "template5-premium", "index.html");
 const hasTemplate = existsSync(TEMPLATE_HTML);
 
@@ -90,7 +89,6 @@ describe.skipIf(!hasTemplate)("renderInvite", () => {
     const output = render({ config: customConfig, translations: customTranslations });
     const body = injectedScript(output);
 
-    // The serialised trees never close the tag early, so both globals survive intact.
     expect(body).not.toContain("</script>");
     expect(body).toContain("window.__INVITE_TRANSLATIONS__ = ");
     expect(body).toContain("\\u003c/script>");
@@ -131,7 +129,6 @@ describe.skipIf(!hasTemplate)("renderInvite", () => {
       (withAnchor.match(/href="#/g) ?? []).length,
     );
     expect(output).not.toMatch(/<base\b/i);
-    // Relative asset links stay untouched so the published folder loads them as-is.
     expect(output).toContain('<link rel="stylesheet" href="styles.css">');
     expect(output).toContain('<script type="module" src="js/main.js"></script>');
   });

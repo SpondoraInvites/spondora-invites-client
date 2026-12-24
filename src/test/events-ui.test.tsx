@@ -32,7 +32,6 @@ const venue = itemField("venueName");
 const dateTime = itemField("dateTime");
 const noop = () => {};
 
-/** The editor's starting form: one event, seeded from the template. */
 function seedState(): FormState {
   const values = seedValues(base, base.fields);
   const translations = seedTranslations(base, base.fields);
@@ -64,7 +63,6 @@ function resolvedBnEvents(state: FormState): Record<string, unknown>[] {
   return (tree["bn"] as Record<string, unknown>)["events"] as Record<string, unknown>[];
 }
 
-/** FormSections plus the state it writes, so a test can read what the cards stored. */
 function Harness({ snapshot }: { snapshot: TemplateSnapshot }) {
   const fields = useMemo(
     () => [...scalarFields(snapshot), ...snapshot.fields.filter((field) => field.type === "group")],
@@ -76,7 +74,6 @@ function Harness({ snapshot }: { snapshot: TemplateSnapshot }) {
     return { values, translations, touched: seedTouched(snapshot, fields, values, translations) };
   });
   const [bilingual, setBilingual] = useState(true);
-  // The route's gate: a message shows once its own input has been left (WT-17d).
   const allErrors = formErrors(fields, form, bilingual);
   const errors = Object.fromEntries(
     Object.entries(allErrors).filter(([key]) => form.visited?.has(key)),
@@ -108,14 +105,12 @@ function stored(): { events: GroupItem[]; touched: string[] } {
   return JSON.parse(screen.getByTestId("state").textContent ?? "{}");
 }
 
-/** Card headers in DOM order, so a missing or reordered card fails the test. */
 function headers(): string[] {
   return Array.from(document.querySelectorAll("button[aria-expanded]"))
     .map((button) => button.textContent ?? "")
     .filter((text) => /^Event \d/.test(text));
 }
 
-/** One item input by the id GroupCards gives it: `events.<index>.<itemId>`. */
 function itemInput(index: number, id: string, bn = false) {
   return document.getElementById(`events-${index}-${id}${bn ? "-bn" : ""}`)!;
 }
@@ -124,7 +119,6 @@ function addButton(): HTMLElement {
   return screen.getByRole("button", { name: "Add event" });
 }
 
-/** The Events section only: the story cards carry their own Remove buttons. */
 function eventsSection(): HTMLElement {
   return screen.getByRole("heading", { name: "Events" }).closest("section")!;
 }
@@ -143,7 +137,6 @@ describe("event cards", () => {
 
     fireEvent.click(addButton());
 
-    // The new card is open; the first one stays open, so both are editable at once.
     expect(headers()).toEqual(["Event 1 — Wedding of Ayesha & Imran", "Event 2"]);
     expect(itemInput(1, "venueName")).toBeVisible();
   });
@@ -170,7 +163,6 @@ describe("event cards", () => {
       );
     }
 
-    // Two cards carry the same questions, so a repeated name inside one card is a real clash.
     const inputs = Array.from(
       document.querySelectorAll<HTMLInputElement>(
         'input[id^="events-0-"]:not([type="checkbox"]), textarea[id^="events-0-"]',
@@ -335,7 +327,6 @@ describe("the events form state", () => {
 });
 
 describe("event item messages", () => {
-  /** template5's event items are all optional once made their own, so one is marked required. */
   const requiredVenue: TemplateSnapshot = {
     ...base,
     fields: base.fields.map((field) =>
@@ -377,7 +368,6 @@ describe("event item messages", () => {
 
     expect(messageAt(0, "name")).toBeNull();
     expect(messageAt(1, "name")).toHaveTextContent("This is required.");
-    // The blank tag on the same card has not been left yet.
     expect(screen.getAllByText("This is required.")).toHaveLength(1);
   });
 
@@ -390,7 +380,6 @@ describe("event item messages", () => {
     expect(messageAt(0, "venueName")).toBeNull();
 
     fireEvent.click(inherit());
-    // Ticking copies the primary's venue in, so it is not blank yet.
     expect(venue()).toHaveValue("Lakeshore Grand Ballroom");
 
     fireEvent.change(venue(), { target: { value: "" } });

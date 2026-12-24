@@ -26,7 +26,6 @@ const editorFields: Field[] = [
 const group = editorFields.find((field) => field.type === "group")!;
 const itemField = (id: string) => group.itemFields!.find((field) => field.id === id)!;
 
-/** The editor's starting form, seeded from the template like the route does. */
 function seeded(): FormState {
   const values = seedValues(base, editorFields);
   const translations = seedTranslations(base, editorFields);
@@ -41,7 +40,6 @@ function withValue(form: FormState, id: string, value: string): FormState {
   return { ...form, values: { ...form.values, [id]: value } };
 }
 
-/** A snapshot with one template's key changed, without touching the generated data. */
 function clone(change: (snapshot: TemplateSnapshot) => void): TemplateSnapshot {
   const snapshot = JSON.parse(JSON.stringify(base)) as TemplateSnapshot;
   change(snapshot);
@@ -145,7 +143,6 @@ describe("nextForm", () => {
 
     expect(form.translations["partner1Name"]).toBe("সুমাইয়া");
     expect(form.values["partner1Name"]).toBe("Ayesha Rahman");
-    // The initials and hashtag come from the English names, not the Bangla ones.
     expect(form.values["hashtag"]).toBe("#AyeshaAndImran");
     expect(form.touched.has("partner1Name:bn")).toBe(true);
     expect(form.touched.has("hashtag")).toBe(false);
@@ -224,7 +221,6 @@ describe("formErrors", () => {
   });
 
   it("counts English gaps, and puts the first one in form order, not key order", () => {
-    // The values object holds monogramInitials last; the form renders it in the Couple section.
     const form = withValue(withValue(seeded(), "familyLine1", ""), "monogramInitials", "সুমাইয়া");
     const answers = missingAnswers(editorFields, form, false);
 
@@ -246,7 +242,6 @@ describe("formErrors", () => {
 });
 
 describe("event answers", () => {
-  /** A blank card: the two required items, plus an inherited venue to leave alone. */
   function blankCard(form: FormState, index: number): FormState {
     const items = (form.values["events"] as GroupItem[]).map((item, position) =>
       position === index ? { ...item, tag: "", name: "" } : item,
@@ -277,8 +272,6 @@ describe("event answers", () => {
   });
 
   it("judges an inherited item only once the couple makes it their own", () => {
-    // template5's inheriting items are all optional, so a required one proves the rule.
-    // The render test in events-ui covers the same rule with "Different from the main event".
     const probe: Field = {
       id: "events",
       path: ["events"],

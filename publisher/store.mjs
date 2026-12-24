@@ -1,12 +1,3 @@
-/**
- * The invite store (WT-21a §3): one JSON file per invite in `data/invites/`.
- *
- * This is the only publisher file allowed to touch `data/`. The server reads
- * through here for GET/DELETE and writes through here after a successful
- * publish, so the on-disk layout can change without touching the routes.
- * `data/invites/<slug>.json` is also the only copy of a client's content —
- * WT-29 rebuilds live sites from these files alone.
- */
 import {
   existsSync,
   mkdirSync,
@@ -30,7 +21,6 @@ function assertSafeSlug(slug) {
   }
 }
 
-/** A store bound to one invites directory (tests point it at a temp folder). */
 export function createStore(dataDir = DEFAULT_DATA_DIR) {
   const dir = invitesDirOf(dataDir);
   const pathFor = (slug) => join(dir, `${slug}.json`);
@@ -42,13 +32,11 @@ export function createStore(dataDir = DEFAULT_DATA_DIR) {
       return SAFE_SLUG.test(slug) && existsSync(pathFor(slug));
     },
 
-    /** The full stored document, or null when there is no invite with that slug. */
     read(slug) {
       if (!SAFE_SLUG.test(slug) || !existsSync(pathFor(slug))) return null;
       return JSON.parse(readFileSync(pathFor(slug), "utf8"));
     },
 
-    /** Write (or overwrite) one invite record. Atomic via a temp file + rename. */
     write(record) {
       assertSafeSlug(record?.slug);
       mkdirSync(dir, { recursive: true });
@@ -59,7 +47,6 @@ export function createStore(dataDir = DEFAULT_DATA_DIR) {
       return record;
     },
 
-    /** Remove one record. Returns true when a record was actually there. */
     remove(slug) {
       if (!SAFE_SLUG.test(slug)) return false;
       const existed = existsSync(pathFor(slug));
@@ -67,7 +54,6 @@ export function createStore(dataDir = DEFAULT_DATA_DIR) {
       return existed;
     },
 
-    /** [{ slug, template, url, publishedAt }] for every readable record, by slug. */
     list() {
       if (!existsSync(dir)) return [];
       return readdirSync(dir)
@@ -85,7 +71,7 @@ export function createStore(dataDir = DEFAULT_DATA_DIR) {
               },
             ];
           } catch {
-            return []; // a corrupt file must not take the whole list down
+            return [];
           }
         });
     },

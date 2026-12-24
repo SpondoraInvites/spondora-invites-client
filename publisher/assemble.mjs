@@ -1,12 +1,3 @@
-/**
- * Assemble a publishable static folder for one invite (WT-20).
- *
- * The template's own folder is copied next to the couple's document — assets,
- * styles and scripts come along — then index.html and config.js are replaced:
- * index.html is renderInvite output (WT-19) and config.js is a stub that carries
- * no sample wedding. The folder is complete on its own, so it can be uploaded
- * to any static host unchanged (WT-22 deploys it later).
- */
 import {
   cpSync,
   existsSync,
@@ -26,7 +17,6 @@ const DEFAULT_TEMPLATES_ROOT = resolve(HERE, "../..");
 const DEFAULT_BUILD_ROOT = resolve(HERE, "../.build");
 const SNAPSHOT_DIR = resolve(HERE, "../src/data/templates");
 
-/** Never copied into a published folder. Matched at any depth. */
 export const EXCLUDED = new Set([
   ".git",
   ".github",
@@ -46,8 +36,6 @@ export const EXCLUDED = new Set([
   ".build",
 ]);
 
-/** Byte-identical copy of WT-24 §3. The published stub runs this to fill the empty
- *  objects from the window globals renderInvite injected into index.html. */
 export const HOOK_V2 = `/* ── Invite platform hook v2 — identical in every template ─────────────────
    Publish:  the platform writes window.__INVITE_CONFIG__ and
              window.__INVITE_TRANSLATIONS__ before this file runs.
@@ -75,8 +63,6 @@ export const HOOK_V2 = `/* ── Invite platform hook v2 — identical in every
    typeof config !== "undefined" ? config : null,
    typeof INVITE_TRANSLATIONS !== "undefined" ? INVITE_TRANSLATIONS : null);`;
 
-/** The config.js written into every published folder. Empty on disk; the hook fills
- *  the same objects from the values renderInvite injected into index.html. */
 export function configStub(style = "classic") {
   if (style !== "classic" && style !== "module") {
     throw new Error(`Unknown template style "${style}"`);
@@ -115,7 +101,6 @@ function inferStyle(folder) {
     : "classic";
 }
 
-/** Find a sibling template folder by manifest slug or directory name. */
 export function findTemplate(template, { templatesRoot = DEFAULT_TEMPLATES_ROOT } = {}) {
   if (typeof template !== "string" || template.trim() === "") {
     throw new Error("A template slug or directory is required");
@@ -171,7 +156,6 @@ export function findTemplate(template, { templatesRoot = DEFAULT_TEMPLATES_ROOT 
   };
 }
 
-/** A template's generated snapshot and its location, for the CLI and --watch. */
 export function templateSource(
   template,
   { templatesRoot = DEFAULT_TEMPLATES_ROOT, snapshotDir = SNAPSHOT_DIR } = {},
@@ -192,14 +176,6 @@ function shouldCopy(src) {
   return !EXCLUDED.has(basename(src));
 }
 
-/**
- * Assemble `.build/<slug>/` from a template folder plus the invite document.
- *
- * config is the complete INVITE_CONFIG (never merged with the sample defaults).
- * translations is the complete INVITE_TRANSLATIONS tree, or undefined for an
- * English-only page. Missing values are rejected at the caller (WT-21a); here
- * only the folder copy and rendering happen.
- */
 export function assembleSite({
   slug,
   template,
@@ -223,8 +199,6 @@ export function assembleSite({
 
   const html = readFileSync(join(info.dir, "index.html"), "utf8");
   const siteUrl = url ?? `http://localhost:8090/${slug}/`;
-  // The published page's own URL is the image base: a self-contained folder must
-  // not keep pointing og:image at the template's repo origin.
   const head = buildHead(config, {
     url: siteUrl,
     templateName: info.name,
@@ -245,7 +219,6 @@ export function assembleSite({
   };
 }
 
-/** Assemble from a template's generated snapshot defaults (the WT-20 CLI path). */
 export function assembleTemplateDefaults(
   templateSlug,
   {
@@ -271,11 +244,6 @@ export function assembleTemplateDefaults(
   });
 }
 
-/**
- * A small fingerprint of the source files --watch watches: every copied file in
- * the template folder plus the snapshot. Excluded names are skipped so .git and
- * node_modules are never walked.
- */
 export function sourceStamp(paths) {
   const entries = [];
   const walk = (path, rel) => {
@@ -294,7 +262,6 @@ export function sourceStamp(paths) {
   return entries.join("|");
 }
 
-/** Rebuild only when the watched source files changed since the last build. */
 export function createRebuilder({ stamp, build }) {
   let last = null;
   return async function rebuildIfChanged() {
