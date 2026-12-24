@@ -1,17 +1,7 @@
-/**
- * Server-side validation for the publish route (WT-21a §2).
- *
- * Nothing the editor sends is trusted: the slug rules, the reserved names and
- * the required-field list are all recomputed here from `canonical-fields.ts`
- * (via the template's snapshot `fields`, which are the canonical fields the
- * template actually carries). `rsvpEmail` stays optional because the canonical
- * field says so; a field the template does not have is never checked.
- */
 import { z } from "zod";
 
 import { validateField } from "../src/lib/field-schema.ts";
 
-/** Slugs that must never become a client's subdomain. */
 export const RESERVED_SLUGS = new Set([
   "www",
   "api",
@@ -38,8 +28,6 @@ export const RESERVED_SLUGS = new Set([
 
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{2,39}$/;
 
-/** Cloudflare Pages project names cap at 58 chars; the pattern above caps at
- *  40, so this is belt-and-braces with the Pages wording for the error. */
 export const SLUG_MAX_CHARS = 58;
 
 export function slugError(slug) {
@@ -54,11 +42,6 @@ export function slugError(slug) {
   return undefined;
 }
 
-/**
- * The publish body shape. `.strict()` rejects unknown top-level keys.
- * `config`/`translations` stay free-form records: the document inside them is
- * template-shaped, and the required-field check below is what constrains it.
- */
 export const publishBodySchema = z
   .object({
     slug: z.string(),
@@ -70,11 +53,6 @@ export const publishBodySchema = z
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-/**
- * Deep-clone JSON data dropping `__proto__`/`constructor`/`prototype` keys at
- * any depth, so a hostile body can never merge into a prototype. Runs before
- * zod, so the stripped keys are simply gone rather than rejected.
- */
 export function stripDangerousKeys(value) {
   if (Array.isArray(value)) return value.map(stripDangerousKeys);
   if (value && typeof value === "object") {
@@ -99,10 +77,6 @@ function readAtPath(root, path) {
 
 const asText = (value) => (typeof value === "string" ? value : "");
 
-/**
- * One value's problems: empty when required, or the field-schema format error
- * (tel/email/monogram) when present. Returns at most one error.
- */
 function valueError(field, value, label) {
   const text = asText(value);
   const formatError = validateField(field, text);
@@ -110,17 +84,6 @@ function valueError(field, value, label) {
   return text.trim() === "" ? `${label} is required.` : `${label}: ${formatError}`;
 }
 
-/**
- * Every required field that is missing or malformed, recomputed from the
- * template's field list against the resolved config + translations.
- *
- * `bilingual` follows the toggle (`config.localization.enabled !== false`):
- * with it off, no Bangla checks run at all and the caller stores
- * `translations = { bn: {} }`. Group items inherit the editor's rule in
- * spirit: only fields the canonical list marks required are demanded (the
- * inherited date/venue item fields are not required, so inheritance cannot
- * make a publish fail here).
- */
 export function requiredFieldErrors({ fields, config, translations }) {
   const bilingual = readAtPath(config, ["localization", "enabled"]) !== false;
   const bn = bilingual ? readAtPath(translations, ["bn"]) : undefined;
@@ -170,13 +133,6 @@ function parseInstant(text) {
   return Number.isNaN(ms) ? undefined : ms;
 }
 
-/**
- * The last event's instant in epoch ms, or undefined when no date parses.
- * Events carry wall-clock `calDate`/`calStart` plus a template timezone; the
- * offset suffix of `weddingDateTime` is the same offset the editor derived
- * the calendar fields with, so it is reused here instead of guessing a zone.
- * Falls back to `weddingDateTime` itself for templates with no event dates.
- */
 export function lastEventInstant(config) {
   const wedding = asText(readAtPath(config, ["weddingDateTime"]));
   const offset = /[+-]\d{2}:\d{2}$/.test(wedding) ? wedding.slice(-6) : "+06:00";
@@ -209,7 +165,6 @@ export function lastEventInstant(config) {
   return instants.length ? Math.max(...instants) : undefined;
 }
 
-/** True when the last event is already over at `nowMs` (WT-30's five-day rule is separate). */
 export function isPastWedding(config, nowMs = Date.now()) {
   const last = lastEventInstant(config);
   return last !== undefined && last < nowMs;

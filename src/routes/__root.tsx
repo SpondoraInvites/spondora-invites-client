@@ -90,8 +90,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        // Hind Siliguri is only asked for weight 400: its 500 face draws Bangla glyphs
-        // clipped (`১` loses its top), so Bangla text must resolve to the 400 face.
         href: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Hind+Siliguri:wght@400&display=swap",
       },
       { rel: "stylesheet", href: appCss },

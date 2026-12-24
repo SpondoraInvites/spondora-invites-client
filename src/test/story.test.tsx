@@ -24,7 +24,6 @@ const base = TEMPLATE_SNAPSHOTS["template5-premium"]!;
 const story = base.fields.find((field) => field.id === "story")!;
 const noop = () => {};
 
-/** The template's own sample chapters, as the couple's first draft. */
 const coupleChapters: GroupItem[] = [
   {
     year: "2019",
@@ -56,7 +55,6 @@ function seedState(snapshot: TemplateSnapshot = base): FormState {
   };
 }
 
-/** The seeded form with the test's own chapter list in place. */
 function formWith(chapters: GroupItem[]): FormState {
   const state = seedState();
   return { ...state, values: { ...state.values, story: chapters } };
@@ -86,7 +84,6 @@ function resolvedBnChapters(state: FormState): Record<string, unknown>[] {
 
 const titles = (chapters: Record<string, unknown>[]) => chapters.map((chapter) => chapter["title"]);
 
-/** FormSections plus the state it writes, so a test can read what the cards stored. */
 function Harness({ snapshot = base }: { snapshot?: TemplateSnapshot }) {
   const fields = useMemo(
     () => [...scalarFields(snapshot), ...snapshot.fields.filter((field) => field.type === "group")],
@@ -111,7 +108,6 @@ function Harness({ snapshot = base }: { snapshot?: TemplateSnapshot }) {
   );
 }
 
-/** Card headers in DOM order, so a missing, mislabelled or reordered card fails the test. */
 function headers(): string[] {
   return Array.from(document.querySelectorAll("button[aria-expanded]"))
     .map((button) => button.textContent ?? "")
@@ -130,7 +126,6 @@ describe("resolving the story group", () => {
   it("keeps the couple's chapter count and order in both languages", () => {
     const state = formWith(coupleChapters.slice(0, 2));
 
-    // The template ships three sample chapters; the couple's two win.
     expect(resolvedChapters(state)).toHaveLength(2);
     expect(titles(resolvedChapters(state))).toEqual(["The Tea Stall", "The Long Call"]);
     expect(resolvedChapters(state).map((chapter) => chapter["label"])).toEqual(["2019", "2022"]);
@@ -160,7 +155,6 @@ describe("resolving the story group", () => {
   });
 
   it("holds the list to min 1 and max 6", () => {
-    // Nothing provided: the template's own first chapter comes back, as WT-17a's rule says.
     expect(titles(resolvedChapters(formWith([])))).toEqual(["The First Hello"]);
     expect(resolvedBnChapters(formWith([]))).toHaveLength(1);
 
@@ -174,7 +168,6 @@ describe("resolving the story group", () => {
 
   it("publishes the couple's chapters and none of the sample story", () => {
     const state = formWith(coupleChapters.slice(0, 1));
-    // What the publisher sends: the resolved config and the complete Bangla tree.
     const payload = JSON.stringify({
       config: resolveConfig(base, base.fields, state.values, state.touched),
       translations: resolveTranslations(

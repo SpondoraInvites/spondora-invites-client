@@ -2,7 +2,7 @@ export type Tier = "standard" | "premium" | "luxury";
 
 export interface InviteTemplate {
   slug: string;
-  name: string; // working name — confirm with owner
+  name: string;
   tier: Tier;
   tags: string[];
   previewUrl: string;

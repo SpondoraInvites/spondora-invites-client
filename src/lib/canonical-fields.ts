@@ -1,21 +1,3 @@
-/**
- * The one field list shared by every template (WT-23).
- *
- * `path` points into a template's canonical INVITE_CONFIG. A `bilingual` field
- * carries the same path into INVITE_TRANSLATIONS[locale], so one Bangla input
- * covers it. Which fields a given template shows is derived at sync time by
- * walking `path` against that template's defaults — never hand-written per
- * template.
- *
- * Single-valued (no Bangla input, WT-23 §2): eventDateTime, monogramInitials,
- * hashtag, venueMapQuery, rsvpWhatsapp, rsvpEmail, rsvpDeadline,
- * localizationEnabled. Each is a technical or brand value, and typing it twice
- * would create two sources of truth that can disagree.
- *
- * Derived values (initials, hashtag, dates, city) are computed by the resolver
- * from WT-25, never typed by hand.
- */
-
 export const FIELD_TYPES = [
   "text",
   "textarea",
@@ -32,28 +14,21 @@ export const FIELD_TYPES = [
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 export interface Field {
-  id: string; // stable name for the stored draft
-  path: string[]; // canonical location inside INVITE_CONFIG
+  id: string;
+  path: string[];
   type: FieldType;
-  section?: string; // form grouping
+  section?: string;
   label?: string;
-  /** The Bangla input's own label. Omitted for a field that has no Bangla input. */
   labelBn?: string;
   hint?: string;
   options?: string[];
 
-  /** Same path also exists in INVITE_TRANSLATIONS[locale]. */
   bilingual?: boolean;
-  /** Must be non-empty in every language the invite publishes. */
   required?: boolean;
-  /** Re-derives from the couple's names until the user edits it (WT-23 §3.5). */
   derived?: "initials" | "hashtag";
-  /** Follows the primary value until this item is touched (WT-23 §3.5). */
   inherits?: true;
 
-  /** `type: "group"` only. `itemFields[].path` is relative to one item. */
   itemLabel?: string;
-  /** `type: "group"` only. The item field id the card header shows, after the index. */
   itemTitle?: string;
   min?: number;
   max?: number;
@@ -127,7 +102,7 @@ export const CANONICAL_FIELDS: Field[] = [
     section: "When",
     label: "Wedding date & time",
     type: "datetime",
-    bilingual: false, // single-valued: drives every derived date
+    bilingual: false,
     required: true,
   },
   {
@@ -137,7 +112,7 @@ export const CANONICAL_FIELDS: Field[] = [
     label: "Google Maps search",
     type: "text",
     hint: "Paste the venue name exactly as Google Maps knows it, coordinates, or a Plus Code.",
-    bilingual: false, // single-valued: one search string, no Bangla form
+    bilingual: false,
     required: true,
   },
   {
@@ -147,7 +122,7 @@ export const CANONICAL_FIELDS: Field[] = [
     label: "WhatsApp number",
     type: "tel",
     hint: "Include the country code, e.g. 8801353218337.",
-    bilingual: false, // single-valued: a phone number has no Bangla form
+    bilingual: false,
     required: true,
   },
   {
@@ -156,7 +131,7 @@ export const CANONICAL_FIELDS: Field[] = [
     section: "RSVP",
     label: "Fallback email",
     type: "email",
-    bilingual: false, // single-valued
+    bilingual: false,
     required: false,
   },
   {
@@ -166,7 +141,7 @@ export const CANONICAL_FIELDS: Field[] = [
     label: "Reply by",
     type: "date",
     hint: "The whole day counts; replies close at midnight.",
-    bilingual: false, // single-valued: the display string in both languages is derived
+    bilingual: false,
     required: true,
   },
   {
@@ -175,7 +150,7 @@ export const CANONICAL_FIELDS: Field[] = [
     section: "Couple",
     label: "Monogram letters",
     type: "text",
-    bilingual: false, // single-valued
+    bilingual: false,
     derived: "initials",
     required: false,
     hint: "Used on the wax seal — 2–3 letters work best, e.g. S&Z",
@@ -186,7 +161,7 @@ export const CANONICAL_FIELDS: Field[] = [
     section: "Couple",
     label: "Hashtag",
     type: "text",
-    bilingual: false, // single-valued
+    bilingual: false,
     derived: "hashtag",
     required: false,
     hint: "We add the # for you — type the words only, e.g. SumaiyaAndZayan",
@@ -197,7 +172,7 @@ export const CANONICAL_FIELDS: Field[] = [
     section: "Language",
     label: "Publish the Bangla version",
     type: "toggle",
-    bilingual: false, // single-valued
+    bilingual: false,
     required: false,
   },
   {
@@ -232,7 +207,7 @@ export const CANONICAL_FIELDS: Field[] = [
       },
       {
         id: "dateTime",
-        path: ["calStart"], // the input is a local datetime; cal* and date/time are derived
+        path: ["calStart"],
         label: "Date & time",
         type: "datetime",
         inherits: true,
@@ -265,8 +240,6 @@ export const CANONICAL_FIELDS: Field[] = [
     ],
   },
   {
-    // The couple's own timeline (WT-26). `label` is free text, so a template can put a
-    // year or a whole date there; every story renderer hides it when it is empty.
     id: "story",
     path: ["story", "chapters"],
     section: "Our story",

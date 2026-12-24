@@ -39,12 +39,10 @@ interface ApiResponse {
   body: any;
 }
 
-/** A fully valid publish body: snapshot defaults/translations with a future date. */
 function validBody(overrides: Record<string, unknown> = {}) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const config = structuredClone(snapshot.defaults) as Record<string, any>;
   const translations = structuredClone(snapshot.translations);
-  // A date safely ahead of the frozen test clock below (and of any real run).
   config["weddingDateTime"] = "2030-02-12T18:00:00+06:00";
   config["events"][0]["calDate"] = "2030-02-12";
   config["events"][0]["calStart"] = "18:00";
@@ -93,15 +91,15 @@ async function startTestServer(now: () => Date = () => new Date("2027-01-01T00:0
 
 describe("slug rules", () => {
   it.each([
-    ["ab", true], // too short (the pattern needs 3+ chars)
-    ["Ayesha", true], // uppercase
-    ["-ayesha", true], // leading dash
-    ["a".repeat(59), true], // 59 chars: over the Pages limit and the pattern
-    ["www", true], // reserved
-    ["api", true], // reserved
-    ["refund-policy", true], // reserved
-    ["ayesha-imran", false], // valid
-    ["a1-b2", false], // valid
+    ["ab", true],
+    ["Ayesha", true],
+    ["-ayesha", true],
+    ["a".repeat(59), true],
+    ["www", true],
+    ["api", true],
+    ["refund-policy", true],
+    ["ayesha-imran", false],
+    ["a1-b2", false],
   ])("slugError(%j) rejects=%s", (slug, rejects) => {
     expect(Boolean(slugError(slug))).toBe(rejects);
   });
@@ -195,13 +193,12 @@ describe("publisher API", () => {
   it("requires Bangla fields when localization is on, ignores them when off", async () => {
     const { request } = await startTestServer();
     const payload = validBody();
-    payload.translations.bn.couple.name1 = "   "; // blank Bangla partner name
+    payload.translations.bn.couple.name1 = "   ";
 
     const rejected = await request("POST", "/api/invite", JSON.stringify(payload));
     expect(rejected.status).toBe(422);
     expect(rejected.body.error).toContain("১ম সাথীর নাম is required");
 
-    // Same payload, toggle off: Bangla checks drop away and the stored tree is { bn: {} }.
     payload.config.localization.enabled = false;
     const accepted = await request("POST", "/api/invite", JSON.stringify(payload));
     expect(accepted.status).toBe(200);
@@ -214,7 +211,7 @@ describe("publisher API", () => {
     const { request } = await startTestServer();
     const payload = validBody();
     payload.config.couple.name2 = "";
-    delete payload.config.rsvp.email; // optional: must not be demanded
+    delete payload.config.rsvp.email;
 
     const rejected = await request("POST", "/api/invite", JSON.stringify(payload));
     expect(rejected.status).toBe(422);
@@ -260,7 +257,6 @@ describe("publisher API", () => {
       `{"slug":"ayesha-imran","template":"template5-premium",` +
       `"__proto__":{"polluted":"top"},"config":${JSON.stringify(validBody().config)},` +
       `"translations":${JSON.stringify(validBody().translations)}}`;
-    // Also smuggle one inside the config document.
     const payload = JSON.parse(raw);
     payload.config.couple = JSON.parse(
       `{"__proto__":{"polluted":"nested"},"name1":"Ayesha Rahman","name2":"Imran Karim","initials":"A · I","hashtag":""}`,

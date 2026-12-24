@@ -1,20 +1,3 @@
-/**
- * The publisher HTTP API (WT-21a) — the local server the editor publishes
- * through. Started with `node publisher/server.mjs` (or the `publish:serve`
- * script, or `bun publisher/server.mjs`); port 8788 by default.
- *
- *   POST   /api/invite        { slug, template, config, translations } → publish / re-publish
- *   GET    /api/invite/:slug  → the stored document
- *   GET    /api/invites       → [ { slug, template, url, publishedAt } ]
- *   DELETE /api/invite/:slug  → take the site down (record + assembled folder)
- *   GET    /health            → { ok, cloudflare, wrangler }
- *
- * Loopback only, asserted at startup: this process deploys websites and has
- * no auth, so it must never listen on 0.0.0.0 or a LAN/Tailscale address.
- * To reach it from a phone, tunnel it instead (`ssh -L 8788:127.0.0.1:8788
- * laptop`) — see README. The WT-22 deploy step is stubbed here: the folder is
- * assembled and a fake pages.dev URL returned until WT-22 lands.
- */
 import { createHash } from "node:crypto";
 import { accessSync, constants, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import http from "node:http";
@@ -36,7 +19,6 @@ export const DEFAULT_PORT = 8788;
 export const DEFAULT_HOST = "127.0.0.1";
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
-/** The one address this process may bind. Anything else refuses to start. */
 export function assertLoopbackHost(host) {
   if (host !== DEFAULT_HOST) {
     throw new Error(
@@ -47,12 +29,6 @@ export function assertLoopbackHost(host) {
   }
 }
 
-/**
- * sha256 over the copied template files (WT-29 §3): sorted
- * `${relativePath}:${sha256(content)}` lines for everything in the assembled
- * folder except the per-client `index.html` and `config.js`. Same template +
- * same files ⇒ same hash, whatever couple it was assembled for.
- */
 export function templateHashForDir(outDir) {
   const lines = [];
   const walk = (dir) => {
@@ -72,8 +48,6 @@ export function templateHashForDir(outDir) {
   return createHash("sha256").update(lines.join("\n")).digest("hex");
 }
 
-/** The WT-22 hook, stubbed (WT-21a §2.5): the folder is already written by
- *  assembleSite; pretending the deploy happened returns the future URL. */
 export function stubDeploy({ slug }) {
   return { url: `https://${slug}.pages.dev` };
 }
@@ -91,9 +65,7 @@ function wranglerStatus() {
     try {
       accessSync(candidate, constants.X_OK);
       return "found";
-    } catch {
-      // keep looking
-    }
+    } catch {}
   }
   return "missing";
 }
@@ -128,11 +100,6 @@ function readBody(req) {
 
 const LOOPBACK_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
-/**
- * Create (but do not start) the publisher server. `deploySite`, `now`,
- * `dataDir`, `buildRoot`, `templatesRoot` and `snapshotDir` are injectable so
- * tests run against temp folders with a frozen clock and a stub deploy.
- */
 export function createPublisherServer({
   dataDir,
   buildRoot,
@@ -151,7 +118,6 @@ export function createPublisherServer({
       return sendJson(res, error.status ?? 400, { error: "Body is not valid JSON." });
     }
 
-    // Strip first: `__proto__` & friends are simply gone, never merged.
     const body = stripDangerousKeys(parsed);
     const checked = publishBodySchema.safeParse(body);
     if (!checked.success) {
@@ -175,7 +141,6 @@ export function createPublisherServer({
     }
 
     const config = checked.data.config;
-    // Localization off ⇒ no Bangla checks, and the stored tree is the empty one.
     const translations =
       config?.["localization"]?.["enabled"] === false
         ? { bn: {} }
@@ -223,7 +188,6 @@ export function createPublisherServer({
     try {
       deployment = await deploySite({ slug, outDir: assembled.outDir });
     } catch (error) {
-      // Upstream errors pass through verbatim — the editor shows them as-is.
       return sendJson(res, 502, { error: error instanceof Error ? error.message : String(error) });
     }
 
@@ -241,8 +205,6 @@ export function createPublisherServer({
   }
 
   async function handle(req, res) {
-    // The editor (another localhost port) is the one legitimate cross-origin
-    // caller; any other origin gets no CORS grant.
     const origin = req.headers.origin;
     if (origin && LOOPBACK_ORIGIN.test(origin)) {
       res.setHeader("access-control-allow-origin", origin);
@@ -287,8 +249,6 @@ export function createPublisherServer({
       }
       if (req.method === "DELETE") {
         if (!store.remove(slug)) return sendJson(res, 404, { error: `No invite "${slug}".` });
-        // Stub "take down" (WT-22 will also remove the deployed project):
-        // the assembled folder goes, so the local preview stops serving it.
         rmSync(join(buildRoot ?? resolve(HERE, "../.build"), slug), {
           recursive: true,
           force: true,
@@ -312,7 +272,6 @@ export function createPublisherServer({
   });
 }
 
-/** Listen, after the loopback assertion. Rejects instead of binding elsewhere. */
 export function startPublisherServer(server, { port = DEFAULT_PORT, host = DEFAULT_HOST } = {}) {
   assertLoopbackHost(host);
   if (!Number.isInteger(port) || port < 0 || port > 65535) {

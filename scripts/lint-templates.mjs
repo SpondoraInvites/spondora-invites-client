@@ -1,24 +1,11 @@
 #!/usr/bin/env node
-/**
- * Reports how far each sibling template repo is from the canonical INVITE_CONFIG (WT-1 §3).
- *
- *   node scripts/lint-templates.mjs
- *
- * Reads every `../template*` folder next to this repo. Nothing is modified. Exit code is 1 if any
- * template fails, so this can be wired into CI once every template has landed.
- *
- * A missing hook or template.json is still a warning while WT-2 … WT-11 migrate the templates.
- * WT-16's contract test already fails on a bad generated snapshot. Once every template has
- * landed, flip both to failures: a failing template blocks publishing, not the build.
- */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
-const SIBLINGS = resolve(HERE, "../.."); // folder holding every template repo
+const SIBLINGS = resolve(HERE, "../..");
 
-/** Every top-level key a template's INVITE_CONFIG may declare (WT-1 §1). */
 const CANONICAL_KEYS = new Set([
   "theme",
   "couple",
@@ -62,7 +49,6 @@ const MANIFEST_KEYS = [
 const MANIFEST_TIERS = new Set(["standard", "premium", "luxury"]);
 const MANIFEST_STYLES = new Set(["classic", "module"]);
 
-/** Byte-identical copy of WT-24 §3. Any drift in a template is reported. */
 const HOOK = `/* ── Invite platform hook v2 — identical in every template ─────────────────
    Publish:  the platform writes window.__INVITE_CONFIG__ and
              window.__INVITE_TRANSLATIONS__ before this file runs.
@@ -100,7 +86,6 @@ function readJson(path) {
   }
 }
 
-/** Canonical config + translations from whichever export shape the template uses. */
 async function loadTemplate(configPath) {
   const mod = await import(pathToFileURL(configPath).href);
   return {
@@ -134,13 +119,11 @@ function manifestProblems(manifest) {
   return problems;
 }
 
-/** Informational only: strings in index.html that came from the config's couple names. */
 function pageUsesI18n(repoDir) {
   const htmlPath = join(repoDir, "index.html");
   return existsSync(htmlPath) && readFileSync(htmlPath, "utf8").includes("data-i18n");
 }
 
-/** Informational only: strings in index.html that came from the config's couple names. */
 function copyInHtml(repoDir, config) {
   const htmlPath = join(repoDir, "index.html");
   if (!existsSync(htmlPath)) return "unknown (no index.html)";
@@ -157,10 +140,9 @@ async function inspect(dir) {
   const repoDir = join(SIBLINGS, dir);
   const failures = [];
   const warnings = [];
-  const rows = []; // [label, message]
+  const rows = [];
   const row = (label, message) => rows.push([label, message]);
 
-  // 1. config.js at the repo root
   const rootConfig = join(repoDir, "config.js");
   const strayConfig = ["js/config.js", "assets/config.js"].find((rel) =>
     existsSync(join(repoDir, rel)),
@@ -183,7 +165,6 @@ async function inspect(dir) {
 
   const src = configPath ? readFileSync(configPath, "utf8") : "";
 
-  // 2. platform hook (warning until WT-2 … WT-11 land)
   if (src) {
     const state = hookState(src);
     if (state !== "ok") {
@@ -195,7 +176,6 @@ async function inspect(dir) {
     }
   }
 
-  // 7. Node-load sanity
   let config = null;
   let translations = null;
   if (configPath) {
@@ -213,14 +193,12 @@ async function inspect(dir) {
   }
 
   if (config) {
-    // 3. canonical allowlist
     const unknown = Object.keys(config).filter((key) => !CANONICAL_KEYS.has(key));
     if (unknown.length > 0) {
       failures.push(`unknown top-level keys: ${unknown.join(", ")}`);
       row("unknown top-level keys", unknown.join(", "));
     }
 
-    // 4. no translations inside the config
     const forbidden = FORBIDDEN_KEYS.filter((key) => key in config);
     if (forbidden.length > 0) {
       failures.push("translations inside config");
@@ -232,7 +210,6 @@ async function inspect(dir) {
       row("weddingDateTime", "missing or not a date");
     }
 
-    // 5. calendar times are HH:MM (ISO here breaks the calendar link)
     const badTimes = [];
     const events = Array.isArray(config.events) ? config.events : [];
     for (const [i, event] of events.entries()) {
@@ -249,7 +226,6 @@ async function inspect(dir) {
     }
   }
 
-  // 4b. translations shape — only templates that ship INVITE_TRANSLATIONS
   if (translations) {
     const bn = translations.bn;
     if (typeof bn !== "object" || bn === null) {
@@ -269,10 +245,8 @@ async function inspect(dir) {
     }
   }
 
-  // 6. copy rendered from config vs hardcoded in index.html (informational)
   if (config) row("copy in index.html", copyInHtml(repoDir, config));
 
-  // 5. template.json (warning until WT-2 … WT-11 land)
   if (!manifest) {
     warnings.push("template.json missing");
     row("template.json", "missing");

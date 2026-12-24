@@ -1,10 +1,3 @@
-/**
- * The invite editor (WT-13 spike, generic form from WT-14a, dates from WT-14b, bilingual
- *  inputs from WT-14c, draft persistence from WT-15).
- *
- * Values live in the draft and are written into the preview link's `#cfg=` hash.
- * The shell is WT-18.
- */
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -84,7 +77,6 @@ function MissingTemplate() {
   );
 }
 
-/** The template's own zone and offset, so a picked wall-clock time is never recalculated. */
 function dateContext(snapshot: TemplateSnapshot): DateTimeContext {
   const templateIso = readPath(snapshot.defaults, ["weddingDateTime"]);
   const event = (
@@ -94,12 +86,10 @@ function dateContext(snapshot: TemplateSnapshot): DateTimeContext {
   return {
     offset: /[+-]\d{2}:\d{2}$/.exec(templateIso)?.[0] ?? "+06:00",
     timeZone: event?.calTz ?? "Asia/Dhaka",
-    // A readable end keeps the event's duration: a 6–10 pm wedding stays 4 hours.
     ...(/^\d{2}:\d{2}$/.test(calEnd) ? { previousCalEnd: calEnd } : {}),
   };
 }
 
-/** Write the derived strings the resolver cannot reach: display paths and the Bangla copy. */
 function applyTargets(
   config: Record<string, unknown>,
   translations: Record<string, unknown>,
@@ -109,12 +99,10 @@ function applyTargets(
   for (const [path, value] of targets.translations) setAtPath(translations, path, value);
 }
 
-/** The template's language switch field, when its config has one. */
 function toggleField(snapshot: TemplateSnapshot) {
   return snapshot.fields.find((field) => field.type === "toggle");
 }
 
-/** The config and translations one set of form values publishes. */
 function invitePayload(
   snapshot: TemplateSnapshot,
   fields: Field[],
@@ -132,12 +120,10 @@ function invitePayload(
   const date = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(local)
     ? deriveDateTime(local, ctx)
     : undefined;
-  // `<input type="date">` gives "2027-01-25"; an empty or half-picked day writes nothing.
   const dayValue = deadlineField ? values[deadlineField.id] : "";
   const day = typeof dayValue === "string" ? dayValue : "";
   const deadline = /^\d{4}-\d{2}-\d{2}$/.test(day) ? deriveRsvpDeadline(day, ctx) : undefined;
 
-  // The date inputs' own writes are the derived strings below, never the raw input value.
   const written = fields.filter((field) => field !== deadlineField);
   const config = resolveConfig(
     snapshot,
@@ -156,19 +142,14 @@ function invitePayload(
   if (date) applyTargets(config, translations, dateTargets(date, { events: !hasGroup }));
   if (deadline) applyTargets(config, translations, rsvpDeadlineTargets(deadline));
 
-  // The toggle drives the preview's language switch too: off hides it and pins English.
   if (config["localization"]) {
     config["localization"] = { ...(config["localization"] as object), enabled: bilingual };
   }
-  // Bangla off: send the empty tree publish would send, so the preview cannot show it.
   if (!bilingual && translations["bn"]) translations["bn"] = {};
 
-  // Send the template's own copy for every locale untouched. The hook replaces each
-  // locale wholesale, so sending nothing would keep it too.
   return Object.keys(translations).length ? { config, translations } : { config };
 }
 
-/** The full `#cfg=` hash for one set of form values. */
 function hashFor(
   snapshot: TemplateSnapshot,
   fields: Field[],
@@ -176,7 +157,6 @@ function hashFor(
   bilingual: boolean,
 ) {
   const payload = invitePayload(snapshot, fields, form, bilingual);
-  // Preview-only: no music loop or WhatsApp popups while typing.
   for (const key of ["music", "rsvp"]) {
     payload.config[key] = { ...(payload.config[key] as object), enabled: false };
   }
@@ -196,7 +176,6 @@ export function Editor({ snapshot }: { snapshot: TemplateSnapshot }) {
     [snapshot, fields],
   );
   const toggle = useMemo(() => toggleField(snapshot), [snapshot]);
-  // The toggle rides in `values`, so its boolean is part of the draft (WT-15).
   const seed = useMemo<FormState>(() => {
     const values = seedValues(snapshot, toggle ? [...editorFields, toggle] : editorFields);
     const translations = seedTranslations(snapshot, editorFields);
@@ -207,14 +186,11 @@ export function Editor({ snapshot }: { snapshot: TemplateSnapshot }) {
     };
   }, [snapshot, editorFields, toggle]);
   const { form, setForm, status, clear, ready, savedSlug, setSlug } = useDraft(snapshot, seed);
-  // Bangla is collected unless the template's own config says otherwise. A template with
-  // no toggle at all publishes English only.
   const bilingual = toggle ? form.values[toggle.id] === true : false;
   const allErrors = useMemo(
     () => formErrors(editorFields, form, bilingual),
     [editorFields, form, bilingual],
   );
-  // A message shows only once its own input has been left (WT-14a's rule, form-wide).
   const errors = useMemo(() => {
     const visited = form.visited;
     if (!visited?.size) return {};
@@ -232,7 +208,6 @@ export function Editor({ snapshot }: { snapshot: TemplateSnapshot }) {
   });
   const prefillSlug = slugify(coupleNames.filter(Boolean).join(" "));
 
-  // Debounced so the iframe remounts once after a burst of typing, not on every key.
   useEffect(() => {
     const timer = setTimeout(() => setHash(hashFor(snapshot, editorFields, form, bilingual)), 400);
     return () => clearTimeout(timer);
@@ -265,7 +240,6 @@ export function Editor({ snapshot }: { snapshot: TemplateSnapshot }) {
 
   return (
     <main className="w-full px-6 py-8 lg:px-10">
-      {/* Sticks below the site header (h-16, z-40) so it stays reachable on a 390px phone. */}
       <div className="sticky top-16 z-20 -mx-6 flex items-center gap-3 border-b border-border bg-background/95 px-6 py-3 backdrop-blur lg:-mx-10 lg:px-10">
         <Link
           to="/create"
@@ -289,7 +263,6 @@ export function Editor({ snapshot }: { snapshot: TemplateSnapshot }) {
         </div>
       </div>
 
-      {/* 4rem header + this 2rem padding top and bottom is what the viewport must give up. */}
       <div className="mt-8 flex flex-col gap-8 lg:h-[max(900px,calc(100vh-8rem))] lg:flex-row lg:items-stretch lg:gap-10">
         <div className="lg:min-w-0 lg:flex-1">
           <PreviewPane

@@ -46,7 +46,6 @@ function customConfig(): Record<string, unknown> {
 }
 
 function runModule(file: string, globals: Record<string, unknown>, expression: string): unknown {
-  // Spawn Node so the built browser modules run as real ESM, not through Vite.
   const script = [
     `globalThis.window = ${JSON.stringify(globals)};`,
     `const mod = await import(${JSON.stringify(pathToFileURL(file).href)});`,
@@ -302,7 +301,6 @@ describe("assembleSite", () => {
     );
     expect(html).not.toMatch(/<base\b/i);
 
-    // The hook fills the stub before i18n.js derives its dictionaries at load.
     const i18n = runModule(
       join(outDir, "js", "i18n.js"),
       { __INVITE_CONFIG__: config, __INVITE_TRANSLATIONS__: translations },

@@ -12,7 +12,6 @@ import {
 
 const base = TEMPLATE_SNAPSHOTS["template5-premium"]!;
 
-/** The template's seeded values, with the test's own event list in place. */
 function valuesWith(events: GroupItem[]): Record<string, unknown> {
   return { ...seedValues(base, base.fields), events };
 }
@@ -115,7 +114,6 @@ describe("resolving the events group", () => {
   it("moves an untouched second event with the primary date", () => {
     const events = resolved(valuesWith([mehendi, wedding]));
 
-    // Primary weddingDateTime is 2026-12-11T16:00.
     expect(events[1]).toMatchObject({ calDate: "2026-12-11", calStart: "16:00" });
   });
 
@@ -128,7 +126,6 @@ describe("resolving the events group", () => {
   it("takes an untouched Bangla venue from the Bangla primary", () => {
     const events = resolvedBn(valuesWith([mehendi, wedding]));
 
-    // The primary Bangla venue, not the item's "অন্য হল".
     expect(events[1]!["venue"]).toBe("লেকশোর গ্র্যান্ড বলরুম");
   });
 

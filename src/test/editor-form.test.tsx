@@ -13,7 +13,6 @@ import { Editor } from "@/routes/create.$templateSlug";
 import { scalarFields, type TemplateSnapshot } from "@/lib/fields";
 
 const base = TEMPLATE_SNAPSHOTS["template5-premium"]!;
-// The shell's "Back" is a <Link>, so the editor needs a router in context.
 const router = createRouter({
   routeTree,
   context: { queryClient: new QueryClient() },
@@ -30,7 +29,6 @@ function renderEditor(snapshot: TemplateSnapshot) {
 const noop = () => {};
 const toggleField = base.fields.find((field) => field.type === "toggle");
 
-/** The Bangla inputs the form mounted, by their `-bn` id. */
 function banglaInputs(): Element[] {
   return Array.from(document.querySelectorAll('input[id$="-bn"], textarea[id$="-bn"]'));
 }
@@ -57,7 +55,6 @@ function renderForm(
   );
 }
 
-/** Labels in DOM order, so a missing or reordered question fails the test. */
 function labels(): string[] {
   return Array.from(document.querySelectorAll("label")).map((label) => label.textContent ?? "");
 }
@@ -98,7 +95,6 @@ describe("the editor form", () => {
   });
 
   it("renders no deadline input when the template has no rsvp.deadline", () => {
-    // The sync script only emits the field for a template whose config has the path.
     const withoutDeadline = {
       ...base,
       fields: base.fields.filter((field) => field.id !== "rsvpDeadline"),
@@ -109,7 +105,6 @@ describe("the editor form", () => {
   });
 
   it("renders no family line when the template has no welcome.parents1 path", () => {
-    // The sync script derives `fields` from paths, so a missing path means a missing entry.
     const withoutParents = {
       ...base,
       fields: base.fields.filter((field) => field.id !== "familyLine1"),
@@ -127,12 +122,10 @@ describe("bilingual inputs", () => {
   it("gives every field the bn tree carries a Bangla input, and no other field one", () => {
     renderForm(base, fields);
 
-    // Both names, both family lines, the venue name and its address.
     expect(banglaInputs()).toHaveLength(6);
     expect(document.getElementById("partner1Name-bn")).toHaveValue("আয়েশা রহমান");
     expect(document.getElementById("eventDateTime-bn")).toBeNull();
     expect(document.getElementById("rsvpWhatsapp-bn")).toBeNull();
-    // Every required Bangla value is already filled, so no badge.
     expect(screen.queryByText(/missing/)).toBeNull();
   });
 
@@ -179,13 +172,11 @@ describe("bilingual inputs", () => {
     rerender(html(false));
     expect(banglaInputs()).toHaveLength(0);
     expect(screen.queryByText("This is required.")).toBeNull();
-    // Nothing could have held focus or reported an error in its place.
     expect(screen.queryByLabelText("১ম সাথীর নাম")).toBeNull();
 
     rerender(html(true));
     expect(banglaInputs()).toHaveLength(6);
     expect(screen.getByText("This is required.")).toBeInTheDocument();
-    // The values survived the round trip because the toggle never touched them.
     expect(document.getElementById("partner1Name-bn")).toHaveValue("আয়েশা রহমান");
   });
 
@@ -195,7 +186,6 @@ describe("bilingual inputs", () => {
 
     expect(banglaInputs()).toHaveLength(0);
     expect(screen.queryByRole("radio", { name: "Both" })).toBeNull();
-    // The toggle still renders: it is a config field, not a translation.
     expect(screen.getByRole("switch", { name: "Publish the Bangla version" })).toBeInTheDocument();
   });
 
@@ -345,7 +335,6 @@ describe("the missing-answer count", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add event" }));
 
-    // A new card's tag and name are blank in both languages.
     expect(count()).toHaveTextContent("4 missing");
 
     for (const id of ["tag", "tag-bn", "name", "name-bn"]) {
@@ -374,7 +363,6 @@ describe("the editor shell", () => {
 
     expect(screen.getByRole("button", { name: "Desktop" })).toHaveAttribute("aria-pressed", "true");
     expect(frame().className).not.toContain("max-w-[420px]");
-    // Only the width changes: the frame keeps the height its cover needs.
     expect(frame().className).toContain("clamp(900px,82vh,1150px)");
   });
 
@@ -382,7 +370,6 @@ describe("the editor shell", () => {
     vi.useFakeTimers();
     renderEditor(base);
 
-    // A hung origin never fires `load`, so the pane gives up after its timeout.
     act(() => vi.advanceTimersByTime(15_000));
 
     expect(screen.getByText(/Could not load https:\/\/template5-premium.pages.dev/)).toBeVisible();
@@ -395,7 +382,6 @@ describe("the editor shell", () => {
     vi.stubGlobal("fetch", probe);
     renderEditor(base);
 
-    // A dead server only shows the browser's error page, which still fires `load`.
     fireEvent.load(document.querySelector("iframe")!);
 
     expect(

@@ -1,11 +1,3 @@
-/**
- * One `group` field's cards (WT-17b, reused by WT-26): a collapsible card per item, with add,
- * remove, reorder and — for a field that carries one — the inheritance checkbox that lets an
- * item follow the main event's date and venue.
- *
- * All state changes go through `editor-form.ts`, so the resolver sees the same item shape
- * the preview does.
- */
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
@@ -39,17 +31,12 @@ import {
 import { primaryFieldId, type GroupItem } from "@/lib/fields";
 
 interface GroupCardsProps {
-  /** The `group` field: its `itemFields` are the inputs of one card. */
   field: Field;
   items: GroupItem[];
-  /** The whole form, so an inherited field can show the primary event's value. */
   values: Record<string, FormValue>;
   translations: Record<string, string>;
-  /** `events.<index>.<itemId>` marks a field that no longer follows the primary. */
   touched: ReadonlySet<string>;
-  /** The gated messages, keyed the way the form stores interaction state (WT-17d). */
   errors: Record<string, string | undefined>;
-  /** The localization toggle is on, so the Bangla inputs (and their messages) render. */
   bilingual: boolean;
   language: Language;
   onChange: (update: (state: FormState) => FormState) => void;
@@ -70,7 +57,6 @@ export function GroupCards({
   language,
   onChange,
 }: GroupCardsProps) {
-  // The first card is open; the rest start collapsed so three events are not a wall.
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([0]));
   const itemFields = field.itemFields ?? [];
   const min = Math.max(field.min ?? 0, 1);
@@ -94,7 +80,6 @@ export function GroupCards({
 
   const remove = (index: number) => {
     onChange((state) => removeGroupItem(state, field, index));
-    // Every card below the removed one slides up, so their open state follows.
     setOpen((prev) => {
       const next = new Set<number>();
       for (const position of prev) {
@@ -108,7 +93,6 @@ export function GroupCards({
   return (
     <div className="space-y-3">
       {items.map((item, index) => {
-        // The field names which item value labels the card; the index keeps them apart.
         const name = field.itemTitle ? text(item[field.itemTitle]).trim() : "";
         const title = `${itemLabel} ${index + 1}${name ? ` — ${name}` : ""}`;
         const expanded = open.has(index);

@@ -34,7 +34,6 @@ function publishButton() {
   return screen.getByRole("button", { name: "Publish" });
 }
 
-/** The Publish button inside the open dialog (the sticky bar's is also called Publish). */
 function dialogPublishButton() {
   const dialog = screen.getByRole("dialog");
   return Array.from(dialog.querySelectorAll("button")).find(

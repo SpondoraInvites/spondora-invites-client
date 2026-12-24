@@ -1,10 +1,3 @@
-/**
- * The editor's draft in localStorage (WT-15).
- *
- * One instance on the editor route owns the form and writes it back 500 ms after the
- * last change. Storage is optional: private mode, a disabled store or a full quota
- * reads as "no draft" and leaves the editor working.
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { FormState } from "@/lib/editor-form";
@@ -12,7 +5,6 @@ import type { TemplateSnapshot } from "@/lib/fields";
 
 export type DraftStatus = "idle" | "saving" | "saved";
 
-/** Both the key and the payload carry the version, so a shape change can never half-match. */
 const SCHEMA_VERSION = 1;
 const DEBOUNCE_MS = 500;
 
@@ -20,8 +12,6 @@ export function draftKey(templateSlug: string): string {
   return `spondora:draft:v1:${templateSlug}`;
 }
 
-/** The stored shape. Everything but the four core keys is optional: an older draft
- *  legitimately lacks `translations` or `touched`. */
 interface StoredDraft {
   schemaVersion?: number;
   template?: string;
@@ -31,7 +21,6 @@ interface StoredDraft {
   slug?: unknown;
 }
 
-/** Missing or disabled storage is "no draft", never a thrown error. */
 function storage(): Storage | undefined {
   try {
     return window.localStorage;
@@ -44,12 +33,10 @@ function remove(key: string) {
   try {
     storage()?.removeItem(key);
   } catch {
-    // Nothing was readable, so there is nothing to remove.
+    return;
   }
 }
 
-/** Keep only the ids `fallback` has (the template's current fields), and fill a missing
- *  one from it. An unknown id is dropped instead of merged. `false` is kept as `false`. */
 function mergeKnown(stored: unknown, fallback: Record<string, unknown>): Record<string, unknown> {
   const merged = { ...fallback };
   if (!stored || typeof stored !== "object") return merged;
@@ -60,8 +47,6 @@ function mergeKnown(stored: unknown, fallback: Record<string, unknown>): Record<
   return merged;
 }
 
-/** The draft, or null when there is none, it is corrupt, or it belongs to another
- *  template or schema. Discarding also removes the key so it is not parsed again. */
 function readDraft(
   key: string,
   template: string,
@@ -88,7 +73,6 @@ function readDraft(
     return null;
   }
 
-  // A draft saved before translations existed loads with none rather than failing.
   const hasTranslations = draft.translations && typeof draft.translations === "object";
 
   return {
@@ -136,7 +120,6 @@ export interface Draft {
   clear: () => void;
   savedSlug: string | null;
   setSlug: (slug: string) => void;
-  /** The draft has been read (or found absent); the form can show real values now. */
   ready: boolean;
 }
 
@@ -147,11 +130,8 @@ export function useDraft(snapshot: TemplateSnapshot, seed: FormState): Draft {
   const [slug, setSlugState] = useState<string | null>(null);
   const [status, setStatus] = useState<DraftStatus>("idle");
   const [ready, setReady] = useState(false);
-  // Only a change the couple made is written; loading a draft never writes it back.
   const dirty = useRef(false);
 
-  // Read once, before the form is shown. Kept out of the initial state so the server
-  // and the first client render agree; the route hides the form until `ready`.
   useEffect(() => {
     const draft = readDraft(key, template, seed);
     dirty.current = false;
@@ -173,7 +153,6 @@ export function useDraft(snapshot: TemplateSnapshot, seed: FormState): Draft {
     setSlugState(next);
   }, []);
 
-  // One write per burst of edits, cleared on unmount or on the next keystroke.
   useEffect(() => {
     if (!ready || !dirty.current) return;
     const timer = setTimeout(() => {

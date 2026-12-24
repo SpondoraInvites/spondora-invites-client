@@ -7,7 +7,6 @@ import { templates } from "@/data/template-list";
 import { TEMPLATE_SNAPSHOTS, TEMPLATE_SLUGS } from "@/data/templates";
 import { CANONICAL_FIELDS } from "@/lib/canonical-fields";
 
-// Vitest runs from the repo root, so `..` is the folder holding the template repos.
 const SIBLINGS = resolve(process.cwd(), "..");
 const TIERS = new Set(["standard", "premium", "luxury"]);
 const STYLES = new Set(["classic", "module"]);
@@ -18,7 +17,6 @@ interface DiskManifest {
   directory: string;
 }
 
-/** Manifests next to this repo. Empty when the sibling template repos are not checked out. */
 function manifestsOnDisk(): DiskManifest[] {
   if (!existsSync(SIBLINGS)) return [];
   return readdirSync(SIBLINGS)
@@ -35,7 +33,6 @@ if (!hasSiblings) {
   console.log("template-contract: no sibling templates found — on-disk checks skipped.");
 }
 
-/** The dotted path prefix that stops existing, or undefined when the whole path resolves. */
 function missingSegment(root: unknown, path: string[]): string | undefined {
   let node = root;
   for (const [index, key] of path.entries()) {
@@ -55,7 +52,6 @@ function valueAt(root: unknown, path: string[]): unknown {
   }, root);
 }
 
-/** Import a config in plain Node (no window) and return what it exports. */
 function loadInPlainNode(configPath: string): unknown {
   const script = `
     import { pathToFileURL } from "node:url";
@@ -70,7 +66,6 @@ function loadInPlainNode(configPath: string): unknown {
   return JSON.parse(output);
 }
 
-/** A hook that is still the last statement leaves only whitespace after its closing `);`. */
 function hookIsLast(source: string): boolean {
   const trimmed = source.trimEnd();
   if (trimmed.lastIndexOf("(function (target, translations) {") === -1) return false;
@@ -159,7 +154,6 @@ for (const slug of TEMPLATE_SLUGS) {
             canonicalItems.has(item.id),
             `${slug}: unknown item field id "${field.id}.${item.id}"`,
           ).toBe(true);
-          // A bilingual item has a Bangla input, so it needs a Bangla label (WT-17c).
           if (!item.bilingual || !canonicalItems.get(item.id)?.bilingual) continue;
           expect(
             item.labelBn,
@@ -214,7 +208,6 @@ for (const slug of TEMPLATE_SLUGS) {
         true,
       );
 
-      // Plain Node has no window, so a hook without its guard throws at import time.
       expect(loadInPlainNode(configPath)).toEqual(snapshot.defaults);
     });
   });

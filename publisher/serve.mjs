@@ -1,12 +1,3 @@
-/**
- * Plain static server for one assembled invite folder (WT-20).
- *
- *   node publisher/serve.mjs <slug> [--watch] [--template <templateSlug>] [--port <port>] [--host <host>]
- *
- * Serves only .build/<slug>/ at http://localhost:8090/<slug>/. No templating, no
- * rewriting, no directory listing. --watch rebuilds the folder on request from
- * the template's snapshot defaults whenever the template or snapshot changed.
- */
 import http from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve, sep } from "node:path";
@@ -93,10 +84,6 @@ function sendFile(req, res, path) {
   res.end(body ?? undefined);
 }
 
-/**
- * Create (but do not start) the server. rebuild, when given, is awaited on every
- * request before the file is read --watch uses it to refresh the folder.
- */
 export function createStaticServer({ slug, buildRoot = DEFAULT_BUILD_ROOT, rebuild = null } = {}) {
   if (typeof slug !== "string" || slug === "") throw new Error("A slug is required");
   const root = resolve(buildRoot, slug);
